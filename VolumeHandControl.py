@@ -7,6 +7,8 @@ import HandTrackingModule as htm
 from comtypes import CLSCTX_ALL
 from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume
 
+mirror = True
+
 # Text-to-Speech Engine
 engine = pyttsx3.init()
 
@@ -38,8 +40,32 @@ try:
     while True:
         if camera_on:
             success, img = cap.read()
+            if mirror:
+                img = cv2.flip(img, 1)
             img = detector.findHands(img)
             lmList = detector.findPosition(img, draw=False)
+            
+            h, w, _ = img.shape
+            # Status top-right (smaller font)
+            status = f"Mirror {'ON' if mirror else 'OFF'}"
+            (text_w, text_h), _ = cv2.getTextSize(
+                status, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 2
+            )
+            x = w - text_w - 50   # 30px from right
+            y = 30                # 30px from top
+            cv2.putText(img, status, (x, y),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.7,
+                        (0, 255, 0), 2)
+
+            # Instruction bottom-right
+            instruction = "Press 'M' to toggle mirror"
+            (text_w, text_h), _ = cv2.getTextSize(
+                instruction, cv2.FONT_HERSHEY_SIMPLEX, 0.7, 2)
+            x = w - text_w - 10
+            y = h - 10
+            cv2.putText(img, instruction, (x, y),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.7,
+                        (0, 255, 255), 2)
 
             if len(lmList) != 0:
                 # Thumb tip = 4, Index tip = 8
@@ -104,6 +130,8 @@ try:
         elif key == ord("p"):  # Pause or resume camera
             camera_on = not camera_on
             print("Camera On" if camera_on else "Camera Off")
+        elif key == ord('m'):
+            mirror = not mirror
 
 except KeyboardInterrupt:
     print("Interrupted by user.")
